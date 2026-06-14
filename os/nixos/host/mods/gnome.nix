@@ -2,19 +2,30 @@
 
 {
   environment.systemPackages = with pkgs; [
-    kitty         # Terminal emulator
-    xorg.xinit
+    kitty  # Terminal emulator
   ];
 
   services.xserver.enable = true;
-
-  services.displayManager.gdm = {
-    enable = true;
-    autoSuspend = false;
-    wayland = true;
-  };
-
   services.desktopManager.gnome.enable = true;
+
+  # Lightweight TUI greeter. Works on the framebuffer console so it
+  # boots even when GDM/Wayland can't (TV setups, etc.). NixOS routes
+  # wayland-sessions into the system path when a DM is enabled, so
+  # tuigreet's --sessions picks up gnome.desktop automatically.
+  services.greetd = {
+    enable = true;
+    settings.default_session = {
+      command = ''
+        ${pkgs.tuigreet}/bin/tuigreet \
+          --time \
+          --remember \
+          --remember-user-session \
+          --asterisks \
+          --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions
+      '';
+      user = "greeter";
+    };
+  };
 
   services.autosuspend.enable = false;
 
