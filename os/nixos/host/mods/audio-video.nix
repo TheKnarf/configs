@@ -1,6 +1,10 @@
 { config, pkgs, ... }:
 
 {
+  # seatd handles seat/session access for compositors that go through libseat
+  # (gamescope --steam tries it before falling back to logind).
+  services.seatd.enable = true;
+
 	environment.sessionVariables = {
 		# Hint electron apps to use wayland
 		NIXOS_OZONE_WL = "1";
