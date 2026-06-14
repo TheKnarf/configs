@@ -72,10 +72,4 @@ in
     # Use wrapped Steam with wait4 fix and GPU acceleration flags
     package = steam-with-fixes;
   };
-
-  # VR
-  programs.alvr = {
-    enable = true;
-    openFirewall = true;
-  };
 }
