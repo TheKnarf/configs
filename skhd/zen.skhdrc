@@ -1,0 +1,10 @@
+# Zen: next/previous tab (workspace shortcuts are configured in Zen directly)
+ctrl - j [
+    "zen" : skhd -k "cmd + alt - down"
+    * ~
+]
+
+ctrl - k [
+    "zen" : skhd -k "cmd + alt - up"
+    * ~
+]
