@@ -1,0 +1,10 @@
+{
+  "zen-workspace-backward": {
+    "modifiers": "control",
+    "key": "H"
+  },
+  "zen-workspace-forward": {
+    "modifiers": "control",
+    "key": "L"
+  }
+}
