@@ -46,6 +46,33 @@ let
     };
     extraArgs = "-cef-force-gpu -cef-ignore-gpu-blocklist";
   };
+
+  # Custom gamescope session wrapper with stdout/stderr captured to a log
+  # file. The upstream programs.steam.gamescopeSession wrapper discards
+  # output, leaving us blind to mode-set failures on the Samsung Frame
+  # TV. Replace it with our own that pipes through tee.
+  #
+  # No -W/-H/-r overrides: the Frame's One Connect Box rejects modes
+  # other than its EDID-preferred (4K60), sending HPD pulses back that
+  # restart gamescope's connector enumeration loop. Letting gamescope
+  # use the preferred mode matches what the framebuffer / tuigreet does
+  # successfully on the TV.
+  gamescopeArgs = "--prefer-output HDMI-A-2,HDMI-A-1,DP-1 -W 1920 -H 1080 -r 30 --immediate-flips --disable-color-management";
+  steamGamescopeLogged = pkgs.writeShellScriptBin "steam-gamescope" ''
+    LOG="$HOME/.cache/gamescope.log"
+    mkdir -p "$(dirname "$LOG")"
+    echo "==== $(date -Is) starting gamescope session ====" >> "$LOG"
+    echo "args: ${gamescopeArgs}" >> "$LOG"
+    exec > >(tee -a "$LOG") 2>&1
+    exec gamescope --steam ${gamescopeArgs} -- ${steam-with-fixes}/bin/steam -tenfoot -pipewire-dmabuf
+  '';
+  steamSessionPkg = (pkgs.writeTextDir "share/wayland-sessions/steam.desktop" ''
+    [Desktop Entry]
+    Name=Steam
+    Comment=Steam Big Picture via gamescope (logs to ~/.cache/gamescope.log)
+    Exec=${steamGamescopeLogged}/bin/steam-gamescope
+    Type=Application
+  '').overrideAttrs (_: { passthru.providedSessions = [ "steam" ]; });
 in
 {
   environment.systemPackages = with pkgs; [
@@ -67,9 +94,15 @@ in
     dedicatedServer.openFirewall = true; # Open ports in the firewall for Source Dedicated Server
     localNetworkGameTransfers.openFirewall = true; # Open ports in the firewall for Steam Local Network Game Transfers
 
-    gamescopeSession.enable = true;
+    # Disabled: we provide our own wrapper above (steamGamescopeLogged) to
+    # capture gamescope output for debugging the Samsung Frame handshake.
+    gamescopeSession.enable = false;
 
     # Use wrapped Steam with wait4 fix and GPU acceleration flags
     package = steam-with-fixes;
   };
+
+  # Surface our custom Steam wayland-session to the display manager (and
+  # therefore to greetd's --sessions path) in place of the upstream one.
+  services.displayManager.sessionPackages = [ steamSessionPkg ];
 }

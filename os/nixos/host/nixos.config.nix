@@ -10,6 +10,7 @@
     ./mods/audio-video.nix
     ./mods/virtual.nix
     ./mods/gnome.nix
+    ./mods/sway.nix
     ./mods/tailscale.nix
   ];
 
