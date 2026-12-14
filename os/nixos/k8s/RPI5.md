@@ -13,6 +13,7 @@ Setup done on 2026-12-14:
     node-label: [theknarf.com/role=rpi]
     node-taint: [theknarf.com/arm-pi=true:NoSchedule]
 - Installed with: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.34.3+k3s1 INSTALL_K3S_EXEC=agent sh -
+  Upgraded 2026-12-14 to v1.37.3 by swapping the binary (arm64, sha256-checked); previous binary kept as /usr/local/bin/k3s.1.34.3.bak
   (pin to the server's version; agents must not be newer than the control plane)
 - Uninstall: sudo k3s-agent-uninstall.sh
 

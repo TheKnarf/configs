@@ -1,0 +1,12 @@
+# Workaround for k3s v1.37.3 bug (k3s-io/k3s#15097/#15100/#15101, klipper-helm#151):
+# the packaged gateway-api-crd chart retries forever with
+# "forceConflicts enabled when serverSideApply disabled". Remove once a fixed k3s ships.
+# Keep failurePolicy: retry; the default (reinstall) would delete the Gateway API CRDs.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: gateway-api-crd
+  namespace: kube-system
+spec:
+  forceConflicts: false
+  failurePolicy: retry
