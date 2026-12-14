@@ -12,6 +12,7 @@
     ./mods/gnome.nix
     ./mods/sway.nix
     ./mods/tailscale.nix
+    ./mods/k3s.nix
   ];
 
   # Enable flakes
