@@ -13,6 +13,7 @@
     ./mods/sway.nix
     ./mods/tailscale.nix
     ./mods/k3s.nix
+    ./mods/k3s-gpu.nix
   ];
 
   # Enable flakes

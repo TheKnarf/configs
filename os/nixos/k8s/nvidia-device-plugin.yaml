@@ -1,0 +1,53 @@
+# NVIDIA GPU for the opt-in desktop node ("nixos"). Apply to the serv1 cluster:
+#   kubectl apply -f nvidia-device-plugin.yaml
+# Runs only on nodes labelled theknarf.com/role=desktop. Pods request the GPU with
+#   resources.limits."nvidia.com/gpu": 1  (+ runtimeClassName: nvidia-cdi, + the desktop toleration)
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: nvidia
+handler: nvidia
+---
+# NixOS has no nvidia-container-cli, so use the CDI-mode runtime (reads /run/cdi/nvidia-container-toolkit.json)
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: nvidia-cdi
+handler: nvidia-cdi
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: nvidia-device-plugin
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels: {app: nvidia-device-plugin}
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels: {app: nvidia-device-plugin}
+    spec:
+      runtimeClassName: nvidia-cdi
+      priorityClassName: system-node-critical
+      nodeSelector:
+        theknarf.com/role: desktop
+      tolerations:
+      - {key: nixos.theknarf.com/gaming-box, operator: Equal, value: "true", effect: NoSchedule}
+      containers:
+      - name: nvidia-device-plugin
+        image: nvcr.io/nvidia/k8s-device-plugin:v0.17.4
+        env:
+        - {name: NVIDIA_VISIBLE_DEVICES, value: all}
+        - {name: NVIDIA_DRIVER_CAPABILITIES, value: "compute,utility"}
+        - {name: FAIL_ON_INIT_ERROR, value: "false"}
+        - {name: DEVICE_ID_STRATEGY, value: index}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+        volumeMounts:
+        - {name: device-plugin, mountPath: /var/lib/kubelet/device-plugins}
+      volumes:
+      - name: device-plugin
+        hostPath: {path: /var/lib/kubelet/device-plugins}
