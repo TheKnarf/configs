@@ -31,8 +31,7 @@
 		pkgs.helix
 
 		# Programming
-    pkgs.nodejs_20
-    pkgs.corepack
+    pkgs.nodejs_24
 		pkgs.bun
 		pkgs.rustup
 		pkgs.go
