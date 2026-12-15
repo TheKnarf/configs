@@ -6,6 +6,7 @@
     ./eww.nix
     ./apps.nix
     ./sway.nix
+    ./zen.nix
 	];
 
   # Home Manager needs a bit of information about you and the paths it should

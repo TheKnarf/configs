@@ -10,6 +10,11 @@
     };
 
     ags.url = "github:Aylur/ags";
+    zen-browser = {
+      url = "github:0xc000022070/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs = { nixpkgs, home-manager, ... } @ inputs:
@@ -34,6 +39,7 @@
           {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
+              home-manager.sharedModules = [ inputs.zen-browser.homeModules.beta ];
               home-manager.users.${user} = import ./home-manager/home.nix;
           }
         ];
@@ -51,6 +57,7 @@
           {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
+              home-manager.sharedModules = [ inputs.zen-browser.homeModules.beta ];
               home-manager.users.${user} = import ./home-manager/home.nix;
           }
         ];
