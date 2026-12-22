@@ -35,5 +35,6 @@
 		pkgs.bun
 		pkgs.rustup
 		pkgs.go
+		pkgs.mise
   ];
 }

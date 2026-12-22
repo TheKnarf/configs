@@ -99,6 +99,9 @@
 
   programs.zsh.enable = true;
 
+  # Run dynamically linked prebuilt binaries (e.g. tools installed by mise)
+  programs.nix-ld.enable = true;
+
   # Enable the OpenSSH daemon.
   services.openssh.enable = true;
 
