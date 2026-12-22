@@ -10,6 +10,9 @@ const MAX_LIMIT = 100 * GB // the usual ceiling
 const FREE_SHARE = 0.5 // ...lowered to this share of the disk's free space
 const MIN_LIMIT = 1 * GB // ...but never below this
 const REWARN_GROWTH = 1.2 // warn again once it grew 20% past the last warning
+const REWARN_MS = 3 * 60_000 // ...or this long after it, while still over the limit
+const CRITICAL_FREE = 10 * GB // below this much free space the warning turns harsh...
+const CRITICAL_REWARN_MS = 60_000 // ...and repeats this often
 const STALE_AFTER_BASH_MS = 2 * 60_000 // re-measure soon after shell commands
 const STALE_MS = 10 * 60_000 // and now and then otherwise
 const STAT_FRESH_MS = 60_000 // how long "is there a target/ here" is trusted
@@ -21,6 +24,8 @@ type Watch = {
   reading?: Reading
   isMeasuring?: boolean
   warnedAtBytes?: number
+  warnedAt?: number
+  warnings?: number
   isDir?: boolean
   checkedAt?: number
 }
@@ -136,7 +141,7 @@ async function hasTargetDir($: EngineInterface, path: string, watch: Watch, now:
   watch.checkedAt = now
   if (!watch.isDir) {
     watch.reading = undefined
-    watch.warnedAtBytes = undefined
+    clearWarnings(watch)
   }
   return watch.isDir
 }
@@ -154,13 +159,40 @@ async function mayTell($: EngineInterface, agentId: string | undefined, target: 
   return true
 }
 
-function message(target: string, reading: Reading, limit: number) {
+function clearWarnings(watch: Watch) {
+  watch.warnedAtBytes = undefined
+  watch.warnedAt = undefined
+  watch.warnings = undefined
+}
+
+const isCritical = (reading: Reading) => reading.free !== null && reading.free < CRITICAL_FREE
+
+function criticalMessage(target: string, reading: Reading, warnings: number) {
+  const repeat = warnings > 1 ? ` This is warning #${warnings} and the disk is still nearly full.` : ''
+  return (
+    `target-watch: STOP. THE DISK IS NEARLY FULL: only ${fmt(reading.free!)} free, and ${target} ` +
+    `takes ${fmt(reading.bytes)}.${repeat} Freeing this space is YOUR job, right now, before anything else: ` +
+    `do not run another build or test, do not keep working on the task, and do not leave it to the user. ` +
+    `Run \`cargo clean\` in that folder now (unless a build is running there this moment, in which case ` +
+    `stop it first). If that is not enough, also remove other build output you created ` +
+    `(other target/ dirs, worktrees' target/ dirs, temp files). A full disk breaks builds, ` +
+    `the user's other programs and other agents. Once space is free, tell the user what you deleted and ` +
+    `how much free space there is now. This warning repeats every minute until it is fixed.`
+  )
+}
+
+function message(target: string, reading: Reading, limit: number, warnings: number) {
+  if (isCritical(reading)) return criticalMessage(target, reading, warnings)
   const free = reading.free === null ? 'free space unknown' : `${fmt(reading.free)} free on this disk`
   const lowered = limit < MAX_LIMIT ? `, lowered from ${fmt(MAX_LIMIT)} because free disk space is low` : ''
+  const repeat = warnings > 1 ? ` This is warning #${warnings}: it has not been cleared yet.` : ''
   return (
-    `target-watch: ${target} is ${fmt(reading.bytes)}, over the ${fmt(limit)} limit` +
-    `${lowered} (${free}). Consider running \`cargo clean\` (or otherwise clearing it) ` +
-    `when no build is running there. No other active agent works in this folder.`
+    `target-watch: ACTION REQUIRED. ${target} is ${fmt(reading.bytes)}, over the ${fmt(limit)} limit` +
+    `${lowered} (${free}).${repeat} Before your next build or test command, run \`cargo clean\` ` +
+    `in that folder (or delete the target/ dir) unless a build is running there right now. ` +
+    `Do not skip this or defer it to the end of the task; if you must keep the build cache, ` +
+    `tell the user why. No other active agent works in this folder. ` +
+    `This warning repeats every ${REWARN_MS / 60_000} minutes until it is under the limit.`
   )
 }
 
@@ -192,15 +224,22 @@ export const register: Register = on => {
       const limit = limitFor(reading.free)
       dbg(`${fmt(reading.bytes)} of ${fmt(limit)} limit, ${reading.free === null ? '?' : fmt(reading.free)} free, read ${Math.round((now - reading.at) / 1000)}s ago`)
       if (reading.bytes < limit) {
-        watch.warnedAtBytes = undefined
+        clearWarnings(watch)
         return ran
       }
-      if (watch.warnedAtBytes !== undefined && reading.bytes < watch.warnedAtBytes * REWARN_GROWTH) return ran
+      if (
+        watch.warnedAtBytes !== undefined &&
+        reading.bytes < watch.warnedAtBytes * REWARN_GROWTH &&
+        now - (watch.warnedAt ?? 0) < (isCritical(reading) ? CRITICAL_REWARN_MS : REWARN_MS)
+      )
+        return ran
       if (!(await mayTell($, e.agentId, target))) return dbg(`deferred, agents: ${JSON.stringify((await $.agent.list()).map(a => [a.id, a.status, a.cwd]))}`), ran
       dbg('warning')
 
       watch.warnedAtBytes = reading.bytes
-      return { ...ran, context: [...(ran.context ?? []), message(target, reading, limit)] }
+      watch.warnedAt = now
+      watch.warnings = (watch.warnings ?? 0) + 1
+      return { ...ran, context: [...(ran.context ?? []), message(target, reading, limit, watch.warnings)] }
     } catch (err) {
       $.ui.log(`target-watch: ${String(err)}`, { to: 'debug' })
       return ran

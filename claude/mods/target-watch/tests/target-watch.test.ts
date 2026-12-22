@@ -7,6 +7,7 @@ type World = {
   sizes: Record<string, number> // target path -> bytes
   free: number
   agents: { id: string; cwd: string; status: string }[]
+  now?: number // fixed clock, when a test moves time itself
 }
 
 // Stands for the engine and the OS beneath the mod: a fake disk, `du`, `df`
@@ -15,7 +16,7 @@ function engine(on: any, world: World) {
   on('session.info', () => ({ value: { transcriptPath: '', platform: 'macos' } }))
   on('session.cwd', () => ({ value: world.cwd }))
   on('session.root', () => ({ value: '/' }))
-  on('clock.now', () => ({ value: Date.now() }))
+  on('clock.now', () => ({ value: world.now ?? Date.now() }))
   on('agent.list', () => ({ value: world.agents }))
   on('fs.stat', (_: unknown, e: { path: string }) =>
     e.path in world.sizes
@@ -79,4 +80,33 @@ test('a subagent in its own worktree is told about its own target/', async ($, o
   world.cwd = '/e/.wt/x'
   const sub = await calls($, 3, { agentId: 'wt1' })
   expect(sub.find(warned)!.join('')).toContain('/e/.wt/x/target is 120 GB')
+})
+
+test('the warning repeats every few minutes while target/ stays over the limit', async ($, on) => {
+  const world: World = { cwd: '/f', sizes: { '/f/target': 120 * GB }, free: 500 * GB, agents: [], now: 1_000_000 }
+  engine(on, world)
+  expect((await calls($, 3)).filter(warned).length).toBe(1)
+  world.now! += 60_000 // a minute later: still quiet
+  expect((await calls($, 2)).some(warned)).toBe(false)
+  world.now! += 3 * 60_000 // past the repeat interval
+  const again = await calls($, 3)
+  expect(again.filter(warned).length).toBe(1)
+  expect(again.find(warned)!.join('')).toContain('warning #2')
+  world.sizes['/f/target'] = 1 * GB // cleaned
+  world.now! += 3 * 60_000
+  await calls($, 1) // re-measures in the background (this call may still see the old reading)
+  world.now! += 3 * 60_000
+  expect((await calls($, 3)).some(warned)).toBe(false)
+})
+
+test('a nearly full disk gets a harsh warning that repeats every minute', async ($, on) => {
+  const world: World = { cwd: '/g', sizes: { '/g/target': 4 * GB }, free: 5 * GB, agents: [], now: 1_000_000 }
+  engine(on, world)
+  const first = (await calls($, 3)).find(warned)!.join('')
+  expect(first).toContain('THE DISK IS NEARLY FULL: only 5.0 GB free')
+  expect(first).toContain('YOUR job')
+  world.now! += 70_000 // past the one-minute repeat (and the re-measure after Bash)
+  const again = await calls($, 3)
+  expect(again.filter(warned).length).toBe(1)
+  expect(again.find(warned)!.join('')).toContain('warning #2')
 })
