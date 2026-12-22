@@ -42,7 +42,7 @@
   };
 
   # Enable sound with pipewire.
-  service.pulseaudio.enable = false;
+  services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
     enable = true;
