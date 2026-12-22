@@ -98,7 +98,50 @@
         "ags": "ags",
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs_2",
+        "taskr": "taskr",
         "zen-browser": "zen-browser"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "taskr",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797928851,
+        "narHash": "sha256-pXkQXqGyuZ4H110nYi+pavdaaCNVsfbCxShLK3Ay378=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "89ad41d86bb5421d52198948dcbaf30279c071cc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "taskr": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1797959487,
+        "narHash": "sha256-6juJY0n62j81zZcPeaNVAXS6PsFycK2Epm5owXRmJDo=",
+        "ref": "refs/heads/main",
+        "rev": "c020ab10f1f769ccc5d740176137a149549e85f6",
+        "revCount": 22,
+        "type": "git",
+        "url": "ssh://git@github.com/theknarf-experiments/taskr"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/theknarf-experiments/taskr"
       }
     },
     "zen-browser": {

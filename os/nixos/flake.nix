@@ -15,6 +15,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+    taskr = {
+      # Private repo: fetched over ssh with the evaluating user's key.
+      url = "git+ssh://git@github.com/theknarf-experiments/taskr";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = { nixpkgs, home-manager, ... } @ inputs:
@@ -27,6 +32,8 @@
         };
       };
       user = "knarf";
+      # Packages from this config's own flake inputs, for every home (NixOS-managed or standalone).
+      flakePackages = { home.packages = [ inputs.taskr.packages.${system}.default ]; };
     in {
       # Machines
       nixosConfigurations."nixos" = nixpkgs.lib.nixosSystem {
@@ -39,7 +46,7 @@
           {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.sharedModules = [ inputs.zen-browser.homeModules.beta ];
+              home-manager.sharedModules = [ inputs.zen-browser.homeModules.beta flakePackages ];
               home-manager.users.${user} = import ./home-manager/home.nix;
           }
         ];
@@ -57,7 +64,7 @@
           {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.sharedModules = [ inputs.zen-browser.homeModules.beta ];
+              home-manager.sharedModules = [ inputs.zen-browser.homeModules.beta flakePackages ];
               home-manager.users.${user} = import ./home-manager/home.nix;
           }
         ];
@@ -71,6 +78,7 @@
 
         modules = [
           inputs.zen-browser.homeModules.beta
+          flakePackages
           ./home-manager/home.nix
         ];
 
