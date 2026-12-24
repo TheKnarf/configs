@@ -65,7 +65,6 @@ brew "ollama"
 
 # Browsers
 cask "google-chrome"
-cask "arc"
 cask "zen"
 
 # General casks
